@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>عِتَاب — رسالة من القلب</title>
+<style>
+  :root{
+    --bg:            #121212;
+    --bg-deep:       #0a0a0a;
+    --page-bg:       #17171a;
+    --page-edge:     #0d0d0e;
+    --ink-white:     #f2f2f2;
+    --ink-gray:      #d1d1d6;
+    --ink-dim:       #8a8a90;
+    --gold:          #d4af37;
+    --gold-soft:     #e8cf7a;
+    --red-scribble:  #c62b2b;
+    --font-stack: -apple-system, BlinkMacSystemFont, "SF Arabic", "Segoe UI", "Cairo", "Tahoma", sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--bg);
+    font-family:var(--font-stack);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(212,175,55,0.06), transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(0,0,0,0.6), transparent 60%),
+      var(--bg-deep);
+  }
+
+  /* ambient dust / vignette */
+  body::before{
+    content:"";
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%);
+    pointer-events:none;
+    z-index:5;
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:22px;
+    perspective:2600px;
+  }
+
+  h1.site-title{
+    display:none;
+  }
+
+  /* ===================== BOOK ===================== */
+  .book-wrap{
+    position:relative;
+  }
+
+  .book{
+    position:relative;
+    width:380px;
+    height:540px;
+    max-width:88vw;
+    max-height:70vh;
+    transform-style:preserve-3d;
+  }
+
+  /* the book "case" shadow beneath */
+  .book-shadow{
+    position:absolute;
+    left:50%;
+    bottom:-38px;
+    width:78%;
+    height:36px;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse at center, rgba(0,0,0,0.65), transparent 72%);
+    filter:blur(2px);
+    z-index:0;
+  }
+
+  .page{
+    position:absolute;
+    top:0;
+    width:50%;
+    height:100%;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,0.35) 0%, transparent 4%, transparent 96%, rgba(0,0,0,0.35) 100%),
+      var(--page-bg);
+    background-color:var(--page-bg);
+    border:1px solid #232326;
+    transform-style:preserve-3d;
+    transform-origin:left center;
+    transition:transform 1s cubic-bezier(.645,.045,.355,1);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.02) inset;
+  }
+
+  .page.right{ right:0; transform-origin:left center; z-index:1; }
+  .page.left-static{ left:0; transform-origin:right center; z-index:0; }
+
+  .page .face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    padding:34px 30px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  .page .face.back{
+    transform:rotateY(180deg);
+  }
+
+  /* page curl shading */
+  .page .curl-shade{
+    position:absolute; inset:0;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 1s ease;
+    background:linear-gradient(90deg, rgba(0,0,0,0.5), transparent 30%);
+  }
+  .page.flipped .curl-shade{ opacity:1; }
+
+  /* spine gutter shadow on static pages */
+  .page.right::after{
+    content:"";
+    position:absolute; top:0; left:0; bottom:0; width:22px;
+    background:linear-gradient(90deg, rgba(0,0,0,0.45), transparent);
+    pointer-events:none;
+    z-index:3;
+  }
+  .page.left-static::after{
+    content:"";
+    position:absolute; top:0; right:0; bottom:0; width:22px;
+    background:linear-gradient(270deg, rgba(0,0,0,0.45), transparent);
+    pointer-events:none;
+    z-index:3;
+  }
+
+  .page{ z-index:2; }
+
+  /* stacking so flipped pages fall behind */
+  .page[data-index] { z-index:10; }
+
+  /* ================= TYPOGRAPHY ================= */
+  .eyebrow{
+    color:var(--gold);
+    font-size:11px;
+    letter-spacing:0.14em;
+    font-weight:600;
+    margin-bottom:10px;
+    opacity:0.85;
+    text-align:center;
+  }
+
+  .chapter-title{
+    color:var(--gold);
+    font-size:21px;
+    font-weight:800;
+    text-align:center;
+    margin:0 0 14px 0;
+    line-height:1.5;
+  }
+
+  .divider{
+    width:46px;
+    height:1px;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin:0 auto 18px auto;
+    opacity:0.7;
+  }
+
+  .body-text{
+    color:var(--ink-gray);
+    font-size:13.5px;
+    line-height:2.05;
+    text-align:right;
+    font-weight:500;
+    flex:1;
+    overflow-y:auto;
+  }
+
+  .body-text p{
+    margin:0 0 14px 0;
+  }
+
+  .body-text p.emph{
+    color:var(--ink-white);
+    font-weight:700;
+  }
+
+  .page-number{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:10px;
+    letter-spacing:0.08em;
+    margin-top:10px;
+    opacity:0.7;
+  }
+
+  .cover-face{
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    background:
+      radial-gradient(ellipse at 50% 15%, rgba(212,175,55,0.08), transparent 60%),
+      var(--page-bg);
+  }
+
+  .cover-orn{
+    color:var(--gold);
+    font-size:20px;
+    letter-spacing:10px;
+    margin-bottom:26px;
+    opacity:0.8;
+  }
+
+  .cover-title{
+    font-size:40px;
+    font-weight:800;
+    color:var(--ink-white);
+    margin:0 0 18px 0;
+    letter-spacing:2px;
+  }
+
+  .cover-sub{
+    font-size:14px;
+    color:var(--gold-soft);
+    font-weight:600;
+    margin-bottom:8px;
+  }
+
+  .cover-hint{
+    position:absolute;
+    bottom:24px;
+    left:0; right:0;
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:10.5px;
+    letter-spacing:0.06em;
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse{
+    0%,100%{ opacity:0.45; }
+    50%{ opacity:0.95; }
+  }
+
+  .quote-box{
+    margin-top:18px;
+    padding:16px 14px;
+    border-right:3px solid var(--gold);
+    background:rgba(212,175,55,0.05);
+    border-radius:4px;
+    color:var(--ink-gray);
+    font-size:12.5px;
+    line-height:1.9;
+    text-align:right;
+  }
+
+  .signoff{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:11.5px;
+    margin-top:auto;
+    padding-top:16px;
+    font-style:normal;
+  }
+
+  .back-cover{
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:11px;
+  }
+
+  /* ===== Red scribble highlight ===== */
+  .scribble{
+    position:relative;
+    color:var(--ink-white);
+    font-weight:800;
+    white-space:nowrap;
+    padding:0 4px;
+  }
+  .scribble::before{
+    content:"";
+    position:absolute;
+    left:-10px; right:-10px; top:-38%; bottom:-38%;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 90' preserveAspectRatio='none'%3E%3Cpath d='M18 45 C15 20, 45 8, 75 9 C120 10, 165 6, 190 18 C210 27, 205 50, 185 58 C160 68, 120 74, 85 76 C50 78, 18 72, 12 55 C8 42, 20 25, 40 16' fill='none' stroke='%23c62b2b' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M22 48 C30 30, 60 15, 95 14 C135 13, 170 12, 188 24' fill='none' stroke='%23c62b2b' stroke-width='3' stroke-linecap='round' opacity='0.55'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:center;
+    background-size:100% 100%;
+    pointer-events:none;
+    z-index:-1;
+    transform:rotate(-1.5deg);
+  }
+
+  /* ================= CONTROLS ================= */
+  .controls{
+    display:flex;
+    align-items:center;
+    gap:22px;
+    z-index:20;
+  }
+
+  .nav-btn{
+    width:46px; height:46px;
+    border-radius:50%;
+    border:1px solid rgba(212,175,55,0.35);
+    background:rgba(255,255,255,0.03);
+    color:var(--gold);
+    font-size:18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:background .25s ease, transform .2s ease, border-color .25s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .nav-btn:hover{ background:rgba(212,175,55,0.12); border-color:var(--gold); }
+  .nav-btn:active{ transform:scale(0.92); }
+  .nav-btn:disabled{ opacity:0.25; cursor:default; }
+  .nav-btn:disabled:hover{ background:rgba(255,255,255,0.03); border-color:rgba(212,175,55,0.35); }
+
+  .progress{
+    color:var(--ink-dim);
+    font-size:12px;
+    letter-spacing:0.05em;
+    min-width:70px;
+    text-align:center;
+  }
+
+  .hint-text{
+    color:var(--ink-dim);
+    font-size:11px;
+    letter-spacing:0.04em;
+    opacity:0.6;
+  }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 560px){
+    .book{ width:320px; height:460px; }
+    .cover-title{ font-size:32px; }
+    .chapter-title{ font-size:18px; }
+    .body-text{ font-size:12.5px; line-height:1.95; }
+    .page .face{ padding:26px 20px; }
+  }
+
+  @media (max-width: 380px){
+    .book{ width:280px; height:410px; }
+    .cover-title{ font-size:27px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .page{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="book-wrap">
+    <div class="book-shadow"></div>
+    <div class="book" id="book"></div>
+  </div>
+
+  <div class="controls">
+    <button class="nav-btn" id="prevBtn" aria-label="الصفحة السابقة">›</button>
+    <span class="progress" id="progress">1 / 6</span>
+    <button class="nav-btn" id="nextBtn" aria-label="الصفحة التالية">‹</button>
+  </div>
+  <div class="hint-text">انقر على الكتاب أو استخدم الأسهم للتقليب</div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- CONTENT ----------
+  // Each "sheet" has a front face and a back face (like a real printed page).
+  const sheets = [
+    {
+      front: { type:'cover' },
+      back:  { type:'dedication' }
+    },
+    {
+      front: { type:'chapter', eyebrow:'الفصل الأول', title:'حين يُصبح التجاهُل جُرحاً',
+        html: `
+          <p><span class="scribble">تتجاهليني</span> دائماً، وكأنَّ وجودي لا يعني شيئاً.</p>
+          <p>كنتُ أفعل كلَّ ما بوسعي ليبتسم قلبكِ، فلا أجد سوى الصمت رداً.</p>
+          <p>وحين أحاول أن أُقرِّبَ المسافة، تأتي <span class="scribble">تتّهمينني</span> بما لا أستحقّ.</p>
+        `
+      },
+      back: { type:'chapter', eyebrow:'الفصل الأول', title:'', html: `
+          <p>كنتُ أصنع الشيء من قلبٍ نقيّ، فتُحوِّلينه في نظركِ إلى تهمة.</p>
+          <p class="emph"><span class="scribble">اتّهمتِني</span> وأنا عمّالٌ أُبرِّر لكِ بكل ما أملك، والدموع تسبق كلماتي.</p>
+          <p>أحببتُ <span class="scribble">غيرتَكِ</span> يوماً، لأنّها بدت دليلاً على أنّكِ تُقدِّرينني.</p>
+        `
+      }
+    },
+    {
+      front: { type:'chapter', eyebrow:'الفصل الثاني', title:'دموعٌ لم تُمسَح',
+        html: `
+          <p class="emph"><span class="scribble">بكيتُ</span> كثيراً بسببكِ.. لم تكن دموعَ ضعفٍ، بل فَيضَ حبٍّ لم يجد طريقه إليكِ.</p>
+          <p>كنتُ أبكي لأنَّ كلَّ ما أُقدِّمه لا يُقابَل إلا بالبُعد والتجاهل.</p>
+        `
+      },
+      back: { type:'chapter', eyebrow:'الفصل الثاني', title:'', html: `
+          <p>وعلى الرغم من كل شيء، كنتِ تُعاملينني <span class="scribble">وحشاً</span>.</p>
+          <p>كلماتٌ جارحة، ومواقفُ قاسية، وصمتٌ أقسى من أيّ كلام.</p>
+          <p>لم تكوني يوماً <span class="scribble">تمتصّي</span> غضبي، ولا تحتضنين زعلي.</p>
+        `
+      }
+    },
+    {
+      front: { type:'chapter', eyebrow:'الفصل الثالث', title:'أنا مَن كان يسمعُ دائماً',
+        html: `
+          <p>أنا الذي كنتُ دائماً <span class="scribble">أسمعُكِ</span>، أُوقف عالمي كلّه لأسمع كل كلمة.</p>
+          <p>وأنا الذي كنتُ دائماً <span class="scribble">أفهمُكِ</span>، حتى حين لا تُكملين الجملة.</p>
+        `
+      },
+      back: { type:'chapter', eyebrow:'الفصل الثالث', title:'', html: `
+          <p>لكنَّكِ لم تكوني يوماً <span class="scribble">تسمعينني</span>، ولا <span class="scribble">تفهمينني</span> ولو للحظة.</p>
+          <div class="quote-box">كنتُ أستحقّ أن تسمعيني وتفهميني، بنفس الطريقة التي كنتُ أُعاملكِ بها.</div>
+        `
+      }
+    },
+    {
+      front: { type:'closing' },
+      back:  { type:'backcover' }
+    }
+  ];
+
+  // ---------- BUILD DOM ----------
+  const book = document.getElementById('book');
+  const totalPages = sheets.length * 2; // logical page count for progress display
+
+  function renderContent(spec){
+    if(spec.type === 'cover'){
+      return `
+        <div class="face front cover-face">
+          <div class="cover-orn">✦ ✦ ✦</div>
+          <div class="cover-title">عِتَاب</div>
+          <div class="divider" style="width:70px;"></div>
+          <div class="cover-sub">رسالة من القلب</div>
+          <div class="cover-hint">انقر لفتح الكتاب</div>
+        </div>`;
+    }
+    if(spec.type === 'dedication'){
+      return `
+        <div class="face back">
+          <div class="eyebrow">إهداء</div>
+          <div class="divider"></div>
+          <div class="body-text" style="display:flex;flex-direction:column;justify-content:center;text-align:center;">
+            <p>ليس هذا كلامَ غضبٍ، ولا صرخةَ يأس.</p>
+            <p>هذا صوتُ قلبٍ أحبَّ بصدق، وتحمَّل بصبر، وبكى في صمت.</p>
+            <div class="quote-box" style="text-align:center;">أكتبُ إليكِ لأنَّ اللحظات التي مرّت تستحقّ أن تُقال بأمانة.</div>
+          </div>
+        </div>`;
+    }
+    if(spec.type === 'chapter'){
+      return `
+        <div class="face ${spec._faceClass}">
+          ${spec.eyebrow ? `<div class="eyebrow">${spec.eyebrow}</div>`:''}
+          ${spec.title ? `<div class="chapter-title">${spec.title}</div><div class="divider"></div>` : '<div style="height:6px;"></div>'}
+          <div class="body-text">${spec.html}</div>
+          <div class="page-number">${spec._pageNum}</div>
+        </div>`;
+    }
+    if(spec.type === 'closing'){
+      return `
+        <div class="face front">
+          <div class="eyebrow">خاتمة</div>
+          <div class="divider"></div>
+          <div class="body-text">
+            <p>لا أكتب هذا لأُغلق باباً، بل لأقول ما عجز قلبي عن قوله وجهاً لوجه.</p>
+            <p class="emph">كنتُ أستحقّ أن أُسمَع. كنتُ أستحقّ أن أُفهَم.</p>
+            <div class="quote-box">ليس هذا وداعاً.. هذا عتابُ مَن أحبَّ بصدق.</div>
+          </div>
+          <div class="signoff">بقلمٍ أحبَّ كثيراً</div>
+        </div>`;
+    }
+    if(spec.type === 'backcover'){
+      return `<div class="face back back-cover">✦</div>`;
+    }
+    return '<div class="face"></div>';
+  }
+
+  let pageCounter = 1;
+  sheets.forEach((sheet, i) => {
+    const pageDiv = document.createElement('div');
+    pageDiv.className = 'page ' + (i === 0 ? 'right' : 'right');
+    pageDiv.dataset.index = i;
+    pageDiv.style.zIndex = (sheets.length - i) + 5;
+
+    if(sheet.front.type === 'chapter'){ sheet.front._faceClass='front'; sheet.front._pageNum = pageCounter++; }
+    if(sheet.back.type === 'chapter'){ sheet.back._faceClass='back'; sheet.back._pageNum = pageCounter++; }
+    if(sheet.front.type==='cover'){ /* no number */ }
+    if(sheet.back.type==='dedication'){ pageCounter++; }
+    if(sheet.front.type==='closing'){ pageCounter++; }
+
+    pageDiv.innerHTML = `
+      ${renderContent(sheet.front)}
+      ${renderContent(sheet.back)}
+      <div class="curl-shade"></div>
+    `;
+    book.appendChild(pageDiv);
+  });
+
+  const pages = Array.from(book.querySelectorAll('.page'));
+
+  // ---------- FLIP LOGIC ----------
+  let current = 0; // number of pages flipped (0..sheets.length)
+
+  function updateBook(){
+    pages.forEach((p, i) => {
+      if(i < current){
+        p.style.transform = 'rotateY(-180deg)';
+        p.classList.add('flipped');
+        p.style.zIndex = i + 5;
+      } else {
+        p.style.transform = 'rotateY(0deg)';
+        p.classList.remove('flipped');
+        p.style.zIndex = (sheets.length - i) + 5;
+      }
+    });
+    document.getElementById('prevBtn').disabled = (current === 0);
+    document.getElementById('nextBtn').disabled = (current === sheets.length);
+    document.getElementById('progress').textContent = (current) + ' / ' + sheets.length;
+  }
+
+  function flipNext(){
+    if(current < sheets.length){
+      current++;
+      updateBook();
+    }
+  }
+  function flipPrev(){
+    if(current > 0){
+      current--;
+      updateBook();
+    }
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', flipNext);
+  document.getElementById('prevBtn').addEventListener('click', flipPrev);
+
+  // click on book: right side = next, left side = prev
+  book.addEventListener('click', (e) => {
+    const rect = book.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    if(clickX > rect.width / 2){
+      flipPrev(); // RTL: right side goes to previous (toward cover)
+    } else {
+      flipNext();
+    }
+  });
+
+  // keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowLeft'){ flipNext(); }
+    else if(e.key === 'ArrowRight'){ flipPrev(); }
+  });
+
+  // touch swipe
+  let touchStartX = null;
+  book.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, {passive:true});
+  book.addEventListener('touchend', (e) => {
+    if(touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 40){
+      if(dx < 0) flipNext(); else flipPrev();
+    }
+    touchStartX = null;
+  }, {passive:true});
+
+  updateBook();
+})();
+</script>
+</body>
+</html>
